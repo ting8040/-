@@ -459,6 +459,23 @@ ul, ol { padding: 0; list-style: none; }
 .history-empty p { max-width: 280px; margin: 6px auto 16px; font-size: 12.5px; line-height: 1.75; color: var(--ink-3); }
 .history-empty .btn { min-height: 42px; padding: 0 20px; font-size: 13px; }
 
+/* 隐藏 Netlify 免费版自动注入的右下角徽标，避免遮挡底部按钮 */
+#nl-badge-frame { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+
+/* 长图保存弹窗 */
+.image-panel { width: min(540px, 100%); }
+.image-preview-wrap {
+  margin-top: 16px; padding: 10px; border-radius: 18px; max-height: min(56vh, 560px); overflow: auto;
+  -webkit-overflow-scrolling: touch; text-align: center;
+  background: rgba(243, 238, 229, .72); border: 1px solid var(--line);
+}
+.image-preview-wrap img {
+  display: block; width: 100%; height: auto; margin: 0 auto; border-radius: 12px; box-shadow: var(--shadow-sm);
+  -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto;
+}
+.image-actions { display: flex; gap: 10px; margin-top: 14px; }
+.image-actions .btn { flex: 1; min-height: 46px; padding: 0 16px; font-size: 13px; text-decoration: none; }
+
 /* Toast */
 .toast {
   position: fixed; left: 50%; bottom: 104px; z-index: 180; transform: translate(-50%, 16px);
@@ -781,6 +798,7 @@ ul, ol { padding: 0; list-style: none; }
   .modal-panel { width: 100%; max-height: 93vh; border-radius: 26px 26px 0 0; padding: 24px 20px calc(18px + env(safe-area-inset-bottom, 0px)); animation: sheetIn .4s var(--ease) both; }
   .modal-close { right: 14px; top: 14px; }
   .modal-head h3 { font-size: 23px; }
+  .image-preview-wrap { max-height: 50vh; }
   .history-view-note .btn-text { margin-left: 0; }
   .toast { bottom: 92px; }
 }

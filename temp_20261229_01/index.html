@@ -245,7 +245,7 @@
             <ul class="up-benefits">
               <li><span class="benefit-check"><svg class="icon"><use href="#icon-check"></use></svg></span><span><strong>风格名称 + 气质标签</strong><span class="benefit-desc"> · 一句话读懂风格底色</span></span></li>
               <li><span class="benefit-check"><svg class="icon"><use href="#icon-check"></use></svg></span><span><strong>气质深度解读</strong><span class="benefit-desc"> · 看见审美背后的自己</span></span></li>
-              <li><span class="benefit-check"><svg class="icon"><use href="#icon-check"></use></svg></span><span><strong>明星风格参考模板</strong><span class="benefit-desc"> · 3 位公众人物造型灵感</span></span></li>
+              <li><span class="benefit-check"><svg class="icon"><use href="#icon-check"></use></svg></span><span><strong>明星风格参考模板</strong><span class="benefit-desc"> · 1–2 位参考人物造型灵感</span></span></li>
               <li><span class="benefit-check"><svg class="icon"><use href="#icon-check"></use></svg></span><span><strong>日常推荐单品清单</strong><span class="benefit-desc"> · 能反复穿的高穿着率单品</span></span></li>
               <li><span class="benefit-check"><svg class="icon"><use href="#icon-check"></use></svg></span><span><strong>专属配色 + 避雷清单</strong><span class="benefit-desc"> · 知道怎么搭、避开什么</span></span></li>
               <li><span class="benefit-check"><svg class="icon"><use href="#icon-check"></use></svg></span><span><strong>3 套日常混搭思路</strong><span class="benefit-desc"> · 普通人也能直接照着穿</span></span></li>
@@ -358,6 +358,27 @@
       </div>
       <div class="history-list" id="historyList"></div>
       <p class="modal-tip">历史结果仅保存在当前浏览器，清理浏览器数据后会丢失。</p>
+    </div>
+  </div>
+
+  <!-- 长图保存弹窗 -->
+  <div class="modal image-modal" id="imageModal" hidden>
+    <div class="modal-backdrop" data-close-image></div>
+    <div class="modal-panel image-panel" role="dialog" aria-modal="true" aria-labelledby="imageModalTitle">
+      <button class="modal-close" id="btnCloseImage" type="button" aria-label="关闭长图"><svg class="icon"><use href="#icon-close"></use></svg></button>
+      <div class="modal-head">
+        <span class="eyebrow">SAVE YOUR CARD · 高清长图</span>
+        <h3 id="imageModalTitle">长图已生成</h3>
+        <p>长按下方图片，选择「保存图片」或「存储到照片」即可保存到相册。</p>
+      </div>
+      <div class="image-preview-wrap">
+        <img id="imagePreview" alt="小众穿搭气质档案长图">
+      </div>
+      <div class="image-actions">
+        <a class="btn btn-dark" id="btnDownloadImage" href="#" target="_blank" rel="noopener" download>保存长图</a>
+        <button class="btn btn-ghost" id="btnCloseImageBottom" type="button">关闭</button>
+      </div>
+      <p class="modal-tip">如果点击“保存长图”没有反应，直接长按上方图片保存即可。</p>
     </div>
   </div>
 

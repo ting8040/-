@@ -7,6 +7,37 @@ const TOTAL_Q = 24;
 const PAGE_TOTAL = 3;
 const STORAGE_KEYS = { answers: 'muse_answers_v1', paid: 'muse_paid_v1', history: 'muse_history_v1' };
 
+// ===== 超库（Supabase）配置与保存 =====
+const SUPABASE_URL = 'https://iytqkgdledhdcjjcydcq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_b2C0t4tdpRiRxnjilmRKEw_6AoVfLWP';
+
+async function saveCloudResult(report) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/results`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        style: report.primary.map(id => (STYLES[id] ? STYLES[id].fullName : id)).join(' / '),
+        answers: {
+          signature: report.signature,
+          scores: report.scores,
+          tied: report.tied
+        },
+        order_no: null,
+        source: 'xiaohongshu'
+      })
+    });
+    if (!res.ok) console.warn('超库保存失败：', await res.text());
+  } catch (err) {
+    console.warn('超库保存失败：', err);
+  }
+}
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const pad2 = n => String(n).padStart(2, '0');
@@ -22,6 +53,7 @@ const state = {
   unlocking: false,
   finishing: false,
   lastFocus: null,
+  imagePreviewUrl: null,
   toastTimer: null
 };
 const paidCache = new Set();
@@ -310,6 +342,7 @@ function completeUnlock() {
   const report = state.report || calculateReport();
   state.report = report;
   savePaid(report.signature);
+  saveCloudResult(report);
   state.ticketNo = null;
   showResult(report);
   showToast('解锁成功，你的专属气质档案已打开');
@@ -715,6 +748,12 @@ function bindEvents() {
     if (btn) handleSaveCard(btn);
   });
 
+  $('#btnCloseImage').addEventListener('click', () => closeImageModal());
+  $('#btnCloseImageBottom').addEventListener('click', () => closeImageModal());
+  $('#imageModal').addEventListener('click', e => {
+    if (e.target.closest('[data-close-image]')) closeImageModal();
+  });
+
   $('#btnRetake').addEventListener('click', () => {
     state.answers = {};
     state.report = null;
@@ -737,6 +776,11 @@ function bindEvents() {
   $('#brandHome').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
   document.addEventListener('keydown', e => {
+    const imageModal = $('#imageModal');
+    if (imageModal && !imageModal.hidden) {
+      if (e.key === 'Escape') closeImageModal();
+      return;
+    }
     const modal = $('#historyModal');
     if (modal.hidden) return;
     if (e.key === 'Escape') {
@@ -1416,6 +1460,82 @@ function buildCardCanvas(style) {
   return canvas;
 }
 
+function isTouchDevice() {
+  return window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
+function canvasToBlob(canvas) {
+  return new Promise((resolve, reject) => {
+    try {
+      canvas.toBlob(b => {
+        if (b) { resolve(b); return; }
+        try {
+          const dataUrl = canvas.toDataURL('image/png');
+          const bin = atob(dataUrl.split(',')[1]);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          resolve(new Blob([arr], { type: 'image/png' }));
+        } catch (err) {
+          reject(err);
+        }
+      }, 'image/png');
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+function triggerDownload(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function makePreviewSrc(canvas) {
+  try {
+    const dataUrl = canvas.toDataURL('image/png');
+    if (dataUrl && dataUrl.length > 100) return { src: dataUrl, objectUrl: null };
+  } catch (err) {
+    console.warn('dataURL 失败，改用 blob', err);
+  }
+  const blob = await canvasToBlob(canvas);
+  const objectUrl = URL.createObjectURL(blob);
+  return { src: objectUrl, objectUrl };
+}
+
+function openImageModal(src, filename, objectUrl = null) {
+  const modal = $('#imageModal');
+  if (!modal) return;
+  state.lastFocus = document.activeElement;
+  state.imagePreviewUrl = objectUrl;
+  $('#imagePreview').src = src;
+  const link = $('#btnDownloadImage');
+  link.href = src;
+  link.download = filename;
+  modal.hidden = false;
+  document.body.classList.add('modal-open');
+  setTimeout(() => { $('#btnCloseImage').focus({ preventScroll: true }); }, 30);
+}
+
+function closeImageModal(skipFocus = false) {
+  const modal = $('#imageModal');
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  document.body.classList.remove('modal-open');
+  $('#imagePreview').removeAttribute('src');
+  if (state.imagePreviewUrl) {
+    URL.revokeObjectURL(state.imagePreviewUrl);
+    state.imagePreviewUrl = null;
+  }
+  if (!skipFocus && state.lastFocus && typeof state.lastFocus.focus === 'function') {
+    state.lastFocus.focus({ preventScroll: true });
+  }
+  state.lastFocus = null;
+}
+
 async function handleSaveCard(btn) {
   const id = btn.dataset.save;
   const style = STYLES[id];
@@ -1426,20 +1546,21 @@ async function handleSaveCard(btn) {
   btn.disabled = true;
   btn.innerHTML = '<span>正在生成长图…</span>';
   try {
-    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    if (document.fonts && document.fonts.ready) {
+      await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1800))]);
+    }
     const canvas = buildCardCanvas(style);
-    const blob = await new Promise((resolve, reject) => {
-      canvas.toBlob(b => b ? resolve(b) : reject(new Error('canvas blob failed')), 'image/png');
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `小众穿搭气质档案_${style.fullName.replace(/\s+/g, '')}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    showToast('高清长图已生成，去下载里查收吧');
+    const filename = `小众穿搭气质档案_${style.fullName.replace(/\s+/g, '')}.png`;
+    if (isTouchDevice()) {
+      const preview = await makePreviewSrc(canvas);
+      openImageModal(preview.src, filename, preview.objectUrl);
+    } else {
+      const blob = await canvasToBlob(canvas);
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, filename);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('高清长图已生成，去下载里查收吧');
+    }
   } catch (err) {
     console.error(err);
     showToast('长图生成失败，可以直接截图保存哦');
