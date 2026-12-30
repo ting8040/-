@@ -1,0 +1,6 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Plain static site (HTML/CSS/JS): nothing to install or compile, so there is
+# no build command. Update `publish` if the site folder is ever renamed.
+[build]
+  publish = "temp_20261229_01"
