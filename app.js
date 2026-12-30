@@ -7,6 +7,37 @@ const TOTAL_Q = 24;
 const PAGE_TOTAL = 3;
 const STORAGE_KEYS = { answers: 'muse_answers_v1', paid: 'muse_paid_v1', history: 'muse_history_v1' };
 
+// ===== 超库（Supabase）配置与保存 =====
+const SUPABASE_URL = 'https://iytqkgdledhdcjjcydcq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_b2C0t4tdpRiRxnjilmRKEw_6AoVfLWP';
+
+async function saveCloudResult(report) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/results`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        style: report.primary.map(id => (STYLES[id] ? STYLES[id].fullName : id)).join(' / '),
+        answers: {
+          signature: report.signature,
+          scores: report.scores,
+          tied: report.tied
+        },
+        order_no: null,
+        source: 'xiaohongshu'
+      })
+    });
+    if (!res.ok) console.warn('超库保存失败：', await res.text());
+  } catch (err) {
+    console.warn('超库保存失败：', err);
+  }
+}
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const pad2 = n => String(n).padStart(2, '0');
@@ -311,6 +342,7 @@ function completeUnlock() {
   const report = state.report || calculateReport();
   state.report = report;
   savePaid(report.signature);
+  saveCloudResult(report);
   state.ticketNo = null;
   showResult(report);
   showToast('解锁成功，你的专属气质档案已打开');
